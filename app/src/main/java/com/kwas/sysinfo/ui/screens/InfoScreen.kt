@@ -17,7 +17,8 @@ import com.kwas.sysinfo.ui.components.UltraInfoRow
 fun InfoScreen(
     title: String,
     subtitle: String,
-    items: List<InfoItem>
+    items: List<InfoItem>,
+    tips: List<String> = emptyList()
 ) {
     Column(
         modifier = Modifier
@@ -46,6 +47,10 @@ fun InfoScreen(
                         }
                     }
                 }
+            }
+            
+            item {
+                com.kwas.sysinfo.ui.components.ExpertInsightCard(tips = tips)
             }
         }
     }

@@ -27,7 +27,8 @@ fun NavGraph(
             InfoScreen(
                 title = "Device Identity",
                 subtitle = "Comprehensive manufacturer details and OS parameters.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("general")
             )
         }
         composable("cpu") {
@@ -35,7 +36,8 @@ fun NavGraph(
             InfoScreen(
                 title = "Processor",
                 subtitle = "CPU architecture, load averages, and instruction sets.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("cpu")
             )
         }
         composable("memory") {
@@ -43,7 +45,8 @@ fun NavGraph(
             InfoScreen(
                 title = "Memory",
                 subtitle = "Real-time RAM state, VM statistics, and paging.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("memory")
             )
         }
         composable("network") {
@@ -51,7 +54,8 @@ fun NavGraph(
             InfoScreen(
                 title = "Network",
                 subtitle = "Wi-Fi parameters, mobile data, and IP interfaces.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("network")
             )
         }
         composable("battery") {
@@ -59,7 +63,8 @@ fun NavGraph(
             InfoScreen(
                 title = "Power",
                 subtitle = "Energy capacity, discharge rates, and health status.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("battery")
             )
         }
         composable("storage") {
@@ -67,7 +72,8 @@ fun NavGraph(
             InfoScreen(
                 title = "Storage",
                 subtitle = "Disk volume capacity and filesystem transparency.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("storage")
             )
         }
         composable("partitions") {
@@ -75,11 +81,19 @@ fun NavGraph(
             InfoScreen(
                 title = "Partition Table",
                 subtitle = "Low-level system mount points and block devices.",
-                items = items
+                items = items,
+                tips = viewModel.getExpertTips("partitions")
+            )
+        }
+        composable("expert") {
+            val items by viewModel.expertInfo.collectAsState()
+            ExpertToolsScreen(
+                items = items,
+                tips = viewModel.getExpertTips("expert")
             )
         }
         composable("about") {
-            AboutScreen()
+            AboutScreen(viewModel = viewModel)
         }
         composable("privacy") {
             PrivacyPolicyScreen()

@@ -178,6 +178,67 @@ class SystemInfoProvider(private val context: Context) {
         }
     }
 
+    fun getExpertInfo(): List<InfoItem> {
+        return listOf(
+            InfoItem("Root Access", if (isRooted()) "YES (Detected)" else "No"),
+            InfoItem("Build Tags", Build.TAGS),
+            InfoItem("Bootloader Status", getBootloaderStatus()),
+            InfoItem("SELinux Status", getSystemProperty("ro.build.selinux")),
+            InfoItem("Developer Options", if (isDevOptionsEnabled()) "Enabled" else "Disabled"),
+            InfoItem("OEM Unlock", getSystemProperty("ro.oem_unlock_supported"))
+        )
+    }
+
+    private fun isRooted(): Boolean {
+        val paths = arrayOf(
+            "/system/app/Superuser.apk", "/sbin/su", "/system/bin/su", "/system/xbin/su",
+            "/data/local/xbin/su", "/data/local/bin/su", "/system/sd/xbin/su",
+            "/system/bin/failsafe/su", "/data/local/su", "/su/bin/su"
+        )
+        for (path in paths) {
+            if (File(path).exists()) return true
+        }
+        return Build.TAGS?.contains("test-keys") == true
+    }
+
+    private fun getBootloaderStatus(): String {
+        val locked = getSystemProperty("ro.boot.flash.locked")
+        return when (locked) {
+            "1" -> "Locked"
+            "0" -> "Unlocked"
+            else -> "Unknown ($locked)"
+        }
+    }
+
+    private fun isDevOptionsEnabled(): Boolean {
+        return android.provider.Settings.Global.getInt(
+            context.contentResolver,
+            android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0
+        ) != 0
+    }
+
+    fun getExpertTips(category: String): List<String> {
+        return when (category) {
+            "cpu" -> listOf(
+                "Load Average: Shows the average number of processes waiting for CPU time. High values indicate multitasking stress.",
+                "Context Switches: How often the kernel swaps tasks. Extremely high values may indicate app 'thrashing'."
+            )
+            "memory" -> listOf(
+                "Dirty Memory: RAM that has been modified but not yet written to disk. High values usually mean heavy active processing.",
+                "Page Faults: Occurs when data is moved between RAM and storage (Swap). Frequent major faults can slow down the device."
+            )
+            "network" -> listOf(
+                "RSSI: Signal strength in dBm. Values closer to 0 (e.g., -50) are stronger. Below -90 is poor.",
+                "Frequency: 5GHz Wi-Fi is faster but has less range than 2.4GHz."
+            )
+            "expert" -> listOf(
+                "Bootloader: Unlocking allow custom ROMs but often voids warranty and disables security features like Knox or Play Integrity.",
+                "Rooting: Provides full control over the OS but makes the device vulnerable to advanced malware."
+            )
+            else -> listOf("This section provides low-level transparency into the hardware-software bridge of your Android system.")
+        }
+    }
+
     private fun getKernelVersion(): String {
         return try {
             val scanner = Scanner(File("/proc/version")).useDelimiter("\\A")

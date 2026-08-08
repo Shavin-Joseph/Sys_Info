@@ -6,17 +6,21 @@
 
 ## 🌟 Key Features
 
+### 🛡️ Expert Tools & Security
+A specialized suite for power users and developers:
+- **Root & Bootloader**: Instant detection of root binary presence and bootloader lock status.
+- **Hidden System Menus**: Direct shortcuts to the "Radio Info" menu (`*#*#4636#*#*`) for forcing 5G/LTE and advanced network configurations.
+- **System Shortcuts**: One-tap access to Developer Options and Usage Statistics.
+
 ### 🔍 Extreme System Transparency
 KWAS SysLens parses deep into the Linux kernel interfaces (`/proc`) to provide raw, high-fidelity data:
-- **Processor Diagnostics**: Real-time load averages (1/5/15 min), context switches, process creation counts, and exhaustive CPU flag mapping (AES, NEON, SHA1, etc.).
-- **Memory (RAM) Analysis**: Detailed breakdown of Active, Inactive, Cached, Dirty, and Swap memory, including virtual memory (VM) page fault statistics.
-- **Kernel Insights**: Kernel version, host/user tags, system uptime (down to the second), and low-level boot reasons.
+- **Expert Insights**: Every section includes professional tips to help you interpret complex metrics like CPU load averages and context switches.
+- **Processor Diagnostics**: Real-time load averages, task-switching activity, and exhaustive CPU flag mapping.
+- **Memory (RAM) Analysis**: Detailed breakdown including virtual memory (VM) page fault statistics.
 
 ### 📶 Ultra Network Suite
-A comprehensive suite for auditing connectivity and network hardware:
-- **Wi-Fi Audit**: SSID, BSSID, Signal Strength (RSSI), Frequency (MHz), and precise Link Speeds.
-- **Mobile Data**: Network generation (5G/LTE), Operator name, MCC/MNC, and Roaming status.
-- **Interface Map**: Full list of active network interfaces (wlan0, rmnet) with IPv4 addresses and DNS configurations.
+- **Full Transparency**: SSID, BSSID, Signal Strength (RSSI), and precise Link Speeds.
+- **Global Updates**: Integrated GitHub release tracking to ensure you always have the latest diagnostic engine.
 
 ### 🔋 Power & Storage Auditing
 - **Battery Health**: Real-time current discharge (mA), charge counter, voltage, and calculated mAh capacity.

@@ -65,6 +65,11 @@ fun DashboardScreen(onCategoryClick: (String) -> Unit) {
             icon = { Icon(Icons.Outlined.SettingsInputComponent, contentDescription = null) },
             onClick = { onCategoryClick("partitions") }
         )
+        ClassicCategoryCard(
+            title = "Expert Tools",
+            icon = { Icon(Icons.Outlined.Build, contentDescription = null) },
+            onClick = { onCategoryClick("expert") }
+        )
 
         Spacer(modifier = Modifier.height(32.dp))
         HorizontalDivider(

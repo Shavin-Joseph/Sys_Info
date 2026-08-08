@@ -16,9 +16,15 @@ import com.kwas.sysinfo.R
 import com.kwas.sysinfo.ui.components.ClassicCard
 import com.kwas.sysinfo.ui.components.ClassicHeader
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import com.kwas.sysinfo.ui.SysInfoViewModel
+import com.kwas.sysinfo.ui.UpdateState
+
 @Composable
-fun AboutScreen() {
+fun AboutScreen(viewModel: SysInfoViewModel) {
     val uriHandler = LocalUriHandler.current
+    val updateState by viewModel.updateState.collectAsState()
     
     Column(
         modifier = Modifier
@@ -57,11 +63,45 @@ fun AboutScreen() {
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.app_version),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_version),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                    )
+                    
+                    when (val state = updateState) {
+                        is UpdateState.Idle -> {
+                            TextButton(onClick = { viewModel.checkForUpdates() }) {
+                                Text("Check Updates")
+                            }
+                        }
+                        is UpdateState.Checking -> {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        }
+                        is UpdateState.Available -> {
+                            Button(
+                                onClick = { uriHandler.openUri(state.url) },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                shape = MaterialTheme.shapes.extraSmall
+                            ) {
+                                Text("Update to ${state.version}", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        is UpdateState.Latest -> {
+                            Text("Up to date", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                        is UpdateState.Error -> {
+                            TextButton(onClick = { viewModel.checkForUpdates() }) {
+                                Text("Retry Check", color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
             }
         }
 
