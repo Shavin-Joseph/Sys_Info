@@ -31,6 +31,9 @@ class SysInfoViewModel(application: Application) : AndroidViewModel(application)
     private val _partitionInfo = MutableStateFlow<List<InfoItem>>(emptyList())
     val partitionInfo: StateFlow<List<InfoItem>> = _partitionInfo.asStateFlow()
 
+    private val _networkInfo = MutableStateFlow<List<InfoItem>>(emptyList())
+    val networkInfo: StateFlow<List<InfoItem>> = _networkInfo.asStateFlow()
+
     init {
         refreshAll()
     }
@@ -43,6 +46,7 @@ class SysInfoViewModel(application: Application) : AndroidViewModel(application)
             _memoryInfo.value = provider.getMemoryInfo()
             _storageInfo.value = provider.getStorageInfo()
             _partitionInfo.value = provider.getPartitionInfo()
+            _networkInfo.value = provider.getNetworkInfo()
         }
     }
 }

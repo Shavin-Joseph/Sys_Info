@@ -6,8 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import com.kwas.sysinfo.ui.screens.DashboardScreen
-import com.kwas.sysinfo.ui.screens.InfoScreen
+import com.kwas.sysinfo.ui.screens.*
 
 @Composable
 fun NavGraph(
@@ -27,7 +26,7 @@ fun NavGraph(
             val items by viewModel.generalInfo.collectAsState()
             InfoScreen(
                 title = "Device Identity",
-                subtitle = "Manufacturer details and OS build parameters.",
+                subtitle = "Comprehensive manufacturer details and OS parameters.",
                 items = items
             )
         }
@@ -35,7 +34,7 @@ fun NavGraph(
             val items by viewModel.cpuInfo.collectAsState()
             InfoScreen(
                 title = "Processor",
-                subtitle = "CPU architecture and instruction set features.",
+                subtitle = "CPU architecture, load averages, and instruction sets.",
                 items = items
             )
         }
@@ -43,7 +42,15 @@ fun NavGraph(
             val items by viewModel.memoryInfo.collectAsState()
             InfoScreen(
                 title = "Memory",
-                subtitle = "Real-time RAM state and paging statistics.",
+                subtitle = "Real-time RAM state, VM statistics, and paging.",
+                items = items
+            )
+        }
+        composable("network") {
+            val items by viewModel.networkInfo.collectAsState()
+            InfoScreen(
+                title = "Network",
+                subtitle = "Wi-Fi parameters, mobile data, and IP interfaces.",
                 items = items
             )
         }
@@ -51,7 +58,7 @@ fun NavGraph(
             val items by viewModel.batteryInfo.collectAsState()
             InfoScreen(
                 title = "Power",
-                subtitle = "Energy capacity and current discharge parameters.",
+                subtitle = "Energy capacity, discharge rates, and health status.",
                 items = items
             )
         }
@@ -59,7 +66,7 @@ fun NavGraph(
             val items by viewModel.storageInfo.collectAsState()
             InfoScreen(
                 title = "Storage",
-                subtitle = "Disk volume capacity and filesystem types.",
+                subtitle = "Disk volume capacity and filesystem transparency.",
                 items = items
             )
         }
@@ -67,9 +74,15 @@ fun NavGraph(
             val items by viewModel.partitionInfo.collectAsState()
             InfoScreen(
                 title = "Partition Table",
-                subtitle = "System mount points and low-level partitions.",
+                subtitle = "Low-level system mount points and block devices.",
                 items = items
             )
+        }
+        composable("about") {
+            AboutScreen()
+        }
+        composable("privacy") {
+            PrivacyPolicyScreen()
         }
     }
 }

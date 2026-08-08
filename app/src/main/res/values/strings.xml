@@ -1,3 +1,7 @@
 <resources>
-    <string name="app_name">Sys Info</string>
+    <string name="app_name">KWAS SysLens</string>
+    <string name="company_name">KWAS Technologies</string>
+    <string name="company_website">https://www.kwas.tech</string>
+    <string name="company_email">info@kwas.tech</string>
+    <string name="app_version">1.0.0</string>
 </resources>

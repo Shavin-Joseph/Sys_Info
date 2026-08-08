@@ -1,15 +1,17 @@
 package com.kwas.sysinfo.data
 
 import android.content.Context
-import android.os.Build
-import android.os.BatteryManager
-import android.os.Environment
-import android.os.StatFs
-import android.os.SystemClock
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
+import android.os.*
+import android.telephony.TelephonyManager
 import com.kwas.sysinfo.model.InfoItem
 import java.io.File
-import java.util.Scanner
-import java.util.Locale
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.util.*
 
 class SystemInfoProvider(private val context: Context) {
 
@@ -28,20 +30,38 @@ class SystemInfoProvider(private val context: Context) {
         InfoItem("Uptime", getUptime()),
         InfoItem("First API Level", getSystemProperty("ro.product.first_api_level")),
         InfoItem("Treble Support", getSystemProperty("ro.treble.enabled")),
-        InfoItem("VNDK Version", getSystemProperty("ro.vndk.version"))
+        InfoItem("VNDK Version", getSystemProperty("ro.vndk.version")),
+        InfoItem("Boot Reason", getSystemProperty("ro.boot.bootreason")),
+        InfoItem("Hardware Serial", getSystemProperty("ro.serialno"))
     )
 
     fun getBatteryInfo(): List<InfoItem> {
         val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val level = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val currentNow = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+        val chargeCounter = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
         
         return listOf(
             InfoItem("Level", "$level%"),
             InfoItem("Current Now", "${currentNow / 1000} mA"),
+            InfoItem("Charge Counter", "${chargeCounter / 1000} mAh"),
             InfoItem("Technology", "Li-ion"),
-            InfoItem("Capacity", "${getBatteryCapacity()} mAh")
+            InfoItem("Capacity", "${getBatteryCapacity()} mAh"),
+            InfoItem("Status", getBatteryStatus())
         )
+    }
+
+    private fun getBatteryStatus(): String {
+        val batteryManager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            when (batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS)) {
+                BatteryManager.BATTERY_STATUS_CHARGING -> "Charging"
+                BatteryManager.BATTERY_STATUS_DISCHARGING -> "Discharging"
+                BatteryManager.BATTERY_STATUS_FULL -> "Full"
+                BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not Charging"
+                else -> "Unknown"
+            }
+        } else "N/A"
     }
 
     fun getCpuInfo(): List<InfoItem> {
@@ -54,12 +74,13 @@ class SystemInfoProvider(private val context: Context) {
             InfoItem("Load Avg (1/5/15)", loadAvg),
             InfoItem("Context Switches", cpuStats["ctxt"] ?: "N/A"),
             InfoItem("Processes Created", cpuStats["processes"] ?: "N/A"),
-            InfoItem("Interrupts (Total)", cpuStats["intr"] ?: "N/A")
+            InfoItem("Interrupts (Total)", cpuStats["intr"] ?: "N/A"),
+            InfoItem("BogoMIPS", getBogoMips())
         )
 
         val flags = getCpuFlags()
         if (flags.isNotEmpty()) {
-            cpuInfo.add(InfoItem("Features", flags.take(128) + (if (flags.length > 128) "..." else "")))
+            cpuInfo.add(InfoItem("Features", flags.take(256) + (if (flags.length > 256) "..." else "")))
         }
 
         return cpuInfo
@@ -76,10 +97,63 @@ class SystemInfoProvider(private val context: Context) {
             InfoItem("Inactive", memInfo["Inactive"] ?: "N/A"),
             InfoItem("Swap Total", memInfo["SwapTotal"] ?: "N/A"),
             InfoItem("Swap Free", memInfo["SwapFree"] ?: "N/A"),
+            InfoItem("Dirty", memInfo["Dirty"] ?: "N/A"),
+            InfoItem("Writeback", memInfo["Writeback"] ?: "N/A"),
+            InfoItem("Commit Limit", memInfo["CommitLimit"] ?: "N/A"),
             InfoItem("Page Faults", vmStats["pgfault"] ?: "N/A"),
-            InfoItem("Major Faults", vmStats["pgmajfault"] ?: "N/A"),
-            InfoItem("Direct Reclaims", vmStats["pgdirectreclaim"] ?: "N/A")
+            InfoItem("Major Faults", vmStats["pgmajfault"] ?: "N/A")
         )
+    }
+
+    fun getNetworkInfo(): List<InfoItem> {
+        val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        val telephonyManager = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+        
+        val activeNetwork = connectivityManager.activeNetwork
+        val caps = connectivityManager.getNetworkCapabilities(activeNetwork)
+        val linkProps = connectivityManager.getLinkProperties(activeNetwork)
+        
+        val items = mutableListOf<InfoItem>()
+        
+        // Connectivity
+        items.add(InfoItem("Network State", if (caps != null) "Connected" else "Disconnected"))
+        if (caps != null) {
+            val type = when {
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "Wi-Fi"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "Mobile Data"
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
+                else -> "Other"
+            }
+            items.add(InfoItem("Active Transport", type))
+            items.add(InfoItem("Link Speed (Down)", "${caps.linkDownstreamBandwidthKbps / 1000} Mbps"))
+            items.add(InfoItem("Link Speed (Up)", "${caps.linkUpstreamBandwidthKbps / 1000} Mbps"))
+        }
+        
+        // Wi-Fi Details
+        val wifiInfo = wifiManager.connectionInfo
+        if (wifiInfo != null && wifiInfo.networkId != -1) {
+            items.add(InfoItem("Wi-Fi SSID", wifiInfo.ssid ?: "Hidden"))
+            items.add(InfoItem("Wi-Fi BSSID", wifiInfo.bssid ?: "N/A"))
+            items.add(InfoItem("Wi-Fi Frequency", "${wifiInfo.frequency} MHz"))
+            items.add(InfoItem("Wi-Fi Signal (RSSI)", "${wifiInfo.rssi} dBm"))
+        }
+        
+        // Mobile Details
+        items.add(InfoItem("Operator", telephonyManager.networkOperatorName ?: "N/A"))
+        items.add(InfoItem("MCC/MNC", telephonyManager.networkOperator ?: "N/A"))
+        items.add(InfoItem("Roaming", if (telephonyManager.isNetworkRoaming) "Yes" else "No"))
+        
+        // IP & Interfaces
+        if (linkProps != null) {
+            items.add(InfoItem("Interface", linkProps.interfaceName ?: "N/A"))
+            val ipv4 = linkProps.linkAddresses.find { it.address is java.net.Inet4Address }
+            items.add(InfoItem("IPv4 Address", ipv4?.address?.hostAddress ?: "N/A"))
+            val dns = linkProps.dnsServers.joinToString(", ") { it.hostAddress ?: "" }
+            items.add(InfoItem("DNS Servers", dns.take(40) + (if (dns.length > 40) "..." else "")))
+        }
+
+        return items
     }
 
     fun getStorageInfo(): List<InfoItem> {
@@ -92,13 +166,14 @@ class SystemInfoProvider(private val context: Context) {
         return listOf(
             InfoItem("Internal Total", total),
             InfoItem("Internal Free", available),
-            InfoItem("Filesystem", getFilesystemType("/data"))
+            InfoItem("Filesystem", getFilesystemType("/data")),
+            InfoItem("External State", Environment.getExternalStorageState())
         )
     }
 
     fun getPartitionInfo(): List<InfoItem> {
         val mounts = parseProcMounts()
-        return mounts.take(20).map { mount ->
+        return mounts.take(25).map { mount ->
             InfoItem(mount.first, mount.second)
         }
     }
@@ -107,9 +182,7 @@ class SystemInfoProvider(private val context: Context) {
         return try {
             val scanner = Scanner(File("/proc/version")).useDelimiter("\\A")
             if (scanner.hasNext()) scanner.next().split(" ")[2] else "Unknown"
-        } catch (e: Exception) {
-            "Unknown"
-        }
+        } catch (e: Exception) { "Unknown" }
     }
 
     private fun getUptime(): String {
@@ -127,6 +200,21 @@ class SystemInfoProvider(private val context: Context) {
                 val parts = scanner.nextLine().split(" ")
                 "${parts[0]} / ${parts[1]} / ${parts[2]}"
             } else "N/A"
+        } catch (e: Exception) { "N/A" }
+    }
+
+    private fun getBogoMips(): String {
+        return try {
+            val scanner = Scanner(File("/proc/cpuinfo"))
+            var bogo = "N/A"
+            while (scanner.hasNextLine()) {
+                val line = scanner.nextLine()
+                if (line.contains("bogomips", true)) {
+                    bogo = line.split(":")[1].trim()
+                    break
+                }
+            }
+            bogo
         } catch (e: Exception) { "N/A" }
     }
 
@@ -157,9 +245,7 @@ class SystemInfoProvider(private val context: Context) {
                 }
             }
             flags
-        } catch (e: Exception) {
-            ""
-        }
+        } catch (e: Exception) { "" }
     }
 
     private fun parseProcFile(path: String): Map<String, String> {
@@ -190,7 +276,7 @@ class SystemInfoProvider(private val context: Context) {
                 val line = scanner.nextLine()
                 val parts = line.split("\\s+".toRegex())
                 if (parts.size >= 3) {
-                    result.add(parts[1] to parts[2]) // mount point to fs type
+                    result.add(parts[1] to parts[2])
                 }
             }
         } catch (e: Exception) {}
